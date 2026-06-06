@@ -1,0 +1,268 @@
+:root {
+  --bg: #f6f5f1;
+  --ink: #1a1a1a;
+  --muted: #6b6b6b;
+
+  /* Book geometry (single source of truth) */
+  --book-h: 312px;   /* spine height */
+  --spine-w: 40px;   /* spine thickness */
+  --book-d: 188px;   /* cover depth (front-to-back) */
+  --gap: 30px;       /* gap between spines */
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+/* ---------- Nav ---------- */
+.nav {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 26px 40px;
+}
+
+.nav__brand {
+  font-family: "Newsreader", Georgia, serif;
+  font-size: 22px;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  color: var(--ink);
+}
+.nav__brand-press { color: var(--muted); }
+
+.nav__links {
+  display: flex;
+  gap: 30px;
+}
+.nav__links a {
+  text-decoration: none;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 500;
+  opacity: 0.8;
+  transition: opacity 0.2s ease;
+}
+.nav__links a:hover { opacity: 1; }
+
+/* ---------- Hero ---------- */
+.hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* The 3D stage. perspective makes books read as real volumes. */
+.hero__scene {
+  position: relative;
+  width: 100%;
+  height: 600px;
+  margin-top: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 1700px;
+  perspective-origin: 50% 46%;
+  overflow: hidden;            /* clip the off-screen buffer books on each side */
+}
+
+/* Track: slides the whole row horizontally as you scroll. */
+.shelf-track {
+  position: relative;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+/* The row of books. JS sets its transform every frame (rotation + scroll). */
+.shelf {
+  position: relative;
+  transform-style: preserve-3d;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--gap);
+  transform: rotateX(4deg) rotateY(-34deg);
+  will-change: transform;
+}
+
+/* Contact shadow removed */
+.shelf__shadow { display: none; }
+
+/* ---------- A single book (a true 3D box) ---------- */
+.book {
+  position: relative;
+  width: var(--spine-w);
+  height: var(--book-h);
+  transform-style: preserve-3d;
+  flex: 0 0 auto;
+  transition: transform 0.35s cubic-bezier(.2,.7,.2,1);
+  cursor: pointer;
+}
+
+/* Every face is centered on the box origin, then rotated/pushed out.
+   Box dims: width = --spine-w (X), height = --book-h (Y), depth = --book-d (Z). */
+.book__face {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: flex;
+  overflow: hidden;
+  backface-visibility: hidden;
+}
+
+/* Spine — the thin bound edge pointing at the viewer (+Z) */
+.book__spine {
+  width: var(--spine-w);
+  height: var(--book-h);
+  margin-left: calc(var(--spine-w) / -2);
+  margin-top: calc(var(--book-h) / -2);
+  transform: translateZ(calc(var(--book-d) / 2));
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 1px 0 0 rgba(255,255,255,0.10), inset -1px 0 0 rgba(0,0,0,0.18);
+}
+.book__spine-text {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  white-space: nowrap;
+  font-family: "Newsreader", Georgia, serif;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+  padding: 16px 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.book__spine-title { font-weight: 500; }
+.book__spine-author {
+  font-size: 10.5px;
+  font-family: "Inter", sans-serif;
+  opacity: 0.72;
+}
+
+/* Front cover — large face on the +X side */
+.book__cover {
+  width: var(--book-d);
+  height: var(--book-h);
+  margin-left: calc(var(--book-d) / -2);
+  margin-top: calc(var(--book-h) / -2);
+  transform: rotateY(90deg) translateZ(calc(var(--spine-w) / 2));
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 24px 22px;
+}
+.book__cover-title {
+  font-family: "Newsreader", Georgia, serif;
+  font-size: 27px;
+  line-height: 1.08;
+  font-weight: 500;
+}
+.book__cover-author {
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+/* Back cover — large face on the -X side */
+.book__back {
+  width: var(--book-d);
+  height: var(--book-h);
+  margin-left: calc(var(--book-d) / -2);
+  margin-top: calc(var(--book-h) / -2);
+  transform: rotateY(-90deg) translateZ(calc(var(--spine-w) / 2));
+  filter: brightness(0.8);
+}
+
+/* Fore-edge — the cream page block opposite the spine (-Z) */
+.book__pages {
+  width: var(--spine-w);
+  height: var(--book-h);
+  margin-left: calc(var(--spine-w) / -2);
+  margin-top: calc(var(--book-h) / -2);
+  transform: rotateY(180deg) translateZ(calc(var(--book-d) / 2));
+  background: repeating-linear-gradient(to bottom,
+      #efe9da, #efe9da 2px, #ddd4bf 2px, #ddd4bf 3px);
+}
+
+/* Top edge — paper block facing up */
+.book__top {
+  width: var(--spine-w);
+  height: var(--book-d);
+  margin-left: calc(var(--spine-w) / -2);
+  margin-top: calc(var(--book-d) / -2);
+  transform: rotateX(90deg) translateZ(calc(var(--book-h) / 2));
+  background: repeating-linear-gradient(to right,
+      #f3eddf, #f3eddf 2px, #e4dcc7 2px, #e4dcc7 3px);
+}
+
+/* Hover: the book is pulled straight out of the row along its placed axis —
+   no rotation, no flattening. Just like sliding a single volume toward you;
+   it keeps the exact same orientation/tilt as every other book. */
+.book.is-hovered {
+  transform: translateZ(160px);
+  z-index: 5;
+}
+.book.is-hovered .book__spine { box-shadow: inset 1px 0 0 rgba(255,255,255,0.12), inset -1px 0 0 rgba(0,0,0,0.2), 0 30px 60px rgba(0,0,0,0.26); }
+
+.hero__hint {
+  margin: 8px 0 0;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  opacity: 0.7;
+}
+
+/* ---------- Intro copy ---------- */
+.hero__intro {
+  position: relative;
+  z-index: 5;
+  max-width: 620px;
+  text-align: center;
+  padding: 0 24px 80px;
+  margin-top: 4px;
+}
+.hero__title {
+  font-family: "Newsreader", Georgia, serif;
+  font-weight: 400;
+  font-size: 54px;
+  line-height: 1.05;
+  margin: 0 0 14px;
+  letter-spacing: -0.01em;
+}
+.hero__subtitle {
+  font-size: 19px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+  margin: 0 0 20px;
+}
+.hero__lede {
+  font-size: 17px;
+  line-height: 1.7;
+  color: var(--muted);
+  margin: 0;
+  word-break: keep-all;
+}
+
+@media (max-width: 720px) {
+  :root { --book-h: 230px; --spine-w: 34px; --book-d: 150px; --gap: 16px; }
+  .hero__scene { height: 420px; perspective: 1600px; }
+  .hero__title { font-size: 40px; }
+  .nav { padding: 20px; }
+  .nav__links { gap: 18px; }
+}
